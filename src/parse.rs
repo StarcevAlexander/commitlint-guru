@@ -41,6 +41,7 @@ pub struct Revert {
 /// The parsed commit message.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Commit {
+    /// The original message.
     pub raw: String,
     /// The first line.
     pub header: Option<String>,
