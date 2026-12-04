@@ -81,18 +81,28 @@ const DEBURR: &str = "\u{c0}A\u{c1}A\u{c2}A\u{c3}A\u{c4}A\u{c5}A\u{c7}C\u{c8}E\u
 \u{1ef8}Y\u{1ef9}y";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Identifier casing styles.
 pub enum Case {
+    /// camelCase.
     Camel,
+    /// kebab-case.
     Kebab,
+    /// snake_case.
     Snake,
+    /// PascalCase.
     Pascal,
+    /// Start case (Every Word Capitalized).
     Start,
+    /// UPPERCASE.
     Upper,
+    /// Sentence case.
     Sentence,
+    /// lowercase.
     Lower,
 }
 
 impl Case {
+    /// The case by its commitlint name.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "camel-case" => Some(Self::Camel),
@@ -123,6 +133,7 @@ impl fmt::Display for Case {
     }
 }
 
+/// Converts text into the case.
 pub fn to_case(input: &str, case: Case) -> String {
     match case {
         Case::Camel => camel_case(&normalize_for_case(input)),

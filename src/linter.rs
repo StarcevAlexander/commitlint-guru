@@ -3,37 +3,53 @@ use crate::ignored;
 use crate::parse::{Commit, parse_with};
 use crate::rules;
 
+/// A custom lint rule.
 pub trait Rule: Send + Sync {
+    /// The rule name.
     fn name(&self) -> &str;
+    /// The verdict for a commit.
     fn check(&self, commit: &Commit, config: &RuleConfig) -> Outcome;
 }
 
+/// One problem reported by a rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LintProblem {
+    /// The rule that failed.
     pub rule: String,
+    /// The severity level.
     pub severity: Severity,
+    /// The failure message.
     pub message: String,
 }
 
+/// The result of linting one message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LintReport {
+    /// The linted message.
     pub input: String,
+    /// Whether an ignore pattern matched.
     pub ignored: bool,
+    /// The parsed commit.
     pub commit: Commit,
+    /// Error-level problems.
     pub errors: Vec<LintProblem>,
+    /// Warning-level problems.
     pub warnings: Vec<LintProblem>,
 }
 
 impl LintReport {
+    /// Whether there are no errors.
     pub fn valid(&self) -> bool {
         self.errors.is_empty()
     }
 
+    /// All problems, errors first.
     pub fn problems(&self) -> impl Iterator<Item = &LintProblem> {
         self.errors.iter().chain(&self.warnings)
     }
 }
 
+/// The configured lint runner.
 pub struct Linter {
     config: Config,
     custom: Vec<Box<dyn Rule>>,
@@ -56,10 +72,12 @@ impl std::fmt::Debug for Linter {
 }
 
 impl Linter {
+    /// A linter with built-in rules.
     pub fn new(config: Config) -> Result<Self, ConfigError> {
         Self::with_rules(config, Vec::new())
     }
 
+    /// A linter with additional custom rules.
     pub fn with_rules(config: Config, custom: Vec<Box<dyn Rule>>) -> Result<Self, ConfigError> {
         let names: Vec<String> = config
             .rules
@@ -83,10 +101,12 @@ impl Linter {
         Ok(Self { config, custom })
     }
 
+    /// The active configuration.
     pub fn config(&self) -> &Config {
         &self.config
     }
 
+    /// Lints a message.
     pub fn lint(&self, message: &str) -> LintReport {
         if ignored::is_ignored(message, self.config.default_ignores, &self.config.ignores) {
             return LintReport {
@@ -145,6 +165,7 @@ impl Linter {
     }
 }
 
+/// Rebuilds the message text from a parsed commit.
 pub fn build_commit_message(commit: &Commit) -> String {
     let mut message = commit.header.clone().unwrap_or_default();
     if let Some(body) = &commit.body {

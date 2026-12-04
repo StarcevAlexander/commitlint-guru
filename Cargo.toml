@@ -1,6 +1,6 @@
 [package]
 name = "commitlint-guru"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "commitlint for Rust - conventional commit parser, the 38 commitlint rules and the config-conventional preset with behaviour matching @commitlint 21, zero dependencies"
 license = "MIT OR Apache-2.0"

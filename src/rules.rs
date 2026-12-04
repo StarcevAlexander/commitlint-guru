@@ -3,6 +3,7 @@ use crate::config::{Condition, ConfigError, Outcome, RuleConfig, Value};
 use crate::ensure;
 use crate::parse::{Commit, is_breaking_header, to_lines};
 
+/// Every supported built-in rule name.
 pub const RULE_NAMES: &[&str] = &[
     "body-case",
     "body-empty",
@@ -51,6 +52,7 @@ const CONVENTIONAL_TYPES: [&str; 11] = [
 
 type Builtin = fn(&Commit, &RuleConfig) -> Result<Outcome, ConfigError>;
 
+/// The built-in rule by name.
 pub fn builtin(name: &str) -> Option<Builtin> {
     Some(match name {
         "body-case" => body_case,
@@ -95,12 +97,14 @@ pub fn builtin(name: &str) -> Option<Builtin> {
     })
 }
 
+/// Executes a built-in rule.
 pub fn run_rule(name: &str, commit: &Commit, config: &RuleConfig) -> Result<Outcome, ConfigError> {
     builtin(name).ok_or_else(|| ConfigError::UnknownRule {
         names: vec![name.to_string()],
     })?(commit, config)
 }
 
+/// Checks the configuration against a probe commit.
 pub fn validate(name: &str, config: &RuleConfig) -> Result<(), ConfigError> {
     let probe = Commit {
         raw: "feat(scope): subject\n\nbody\n\nAcked-by: me".to_string(),
@@ -118,6 +122,7 @@ pub fn validate(name: &str, config: &RuleConfig) -> Result<(), ConfigError> {
     run_rule(name, &probe, config).map(|_| ())
 }
 
+/// The conventional commit type list.
 pub fn conventional_types() -> &'static [&'static str] {
     &CONVENTIONAL_TYPES
 }
@@ -710,6 +715,7 @@ fn trailer_exists(commit: &Commit, config: &RuleConfig) -> Result<Outcome, Confi
     Ok(outcome(negated(config) != has_trailer, message))
 }
 
+/// The trailer lines of a message.
 pub fn trailers(raw: &str) -> Vec<String> {
     let lines: Vec<&str> = to_lines(raw).collect();
     let Some(last) = lines.iter().rposition(|line| !line.trim().is_empty()) else {

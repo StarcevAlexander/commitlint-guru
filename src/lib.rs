@@ -1,11 +1,26 @@
+#![deny(missing_docs)]
+
+//! commitlint-style commit message linting: conventional parsing
+//! (header, body, footer, notes, references, revert), a rule
+//! framework with the full built-in rule set, configurable
+//! severities, custom rules, ignores and report formatting.
+
+/// Identifier case checking and conversion.
 mod case;
+/// Length and enum helper predicates.
 mod ensure;
+/// Default and pattern-based message ignores.
 mod ignored;
 
+/// Rule configuration: severities, conditions, values.
 pub mod config;
+/// Report rendering.
 pub mod format;
+/// The linter core and the custom rule trait.
 pub mod linter;
+/// The conventional commit parser.
 pub mod parse;
+/// The built-in rule implementations.
 pub mod rules;
 
 pub use case::Case;

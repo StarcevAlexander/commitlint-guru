@@ -1,14 +1,20 @@
 use crate::config::Severity;
 use crate::linter::{LintProblem, LintReport};
 
+/// Report rendering switches.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FormatOptions {
+    /// ANSI colors in output.
     pub color: bool,
+    /// Include passed rules.
     pub verbose: bool,
+    /// The old commitlint layout.
     pub legacy_output: bool,
+    /// Link printed for failing rules.
     pub help_url: Option<String>,
 }
 
+/// Renders the report.
 pub fn format(report: &LintReport, options: &FormatOptions) -> String {
     let has_problems = report.errors.len() + report.warnings.len() > 0;
     let mut lines: Vec<String> = Vec::new();

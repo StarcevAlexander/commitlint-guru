@@ -4,13 +4,18 @@ use std::fmt;
 use crate::parse::ParserOptions;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// The rule severity.
 pub enum Severity {
+    /// The rule is off.
     Disabled,
+    /// Problems are warnings.
     Warning,
+    /// Problems are errors.
     Error,
 }
 
 impl Severity {
+    /// Maps 0/1/2 to a severity.
     pub fn from_level(level: i64) -> Option<Self> {
         match level {
             0 => Some(Self::Disabled),
@@ -20,6 +25,7 @@ impl Severity {
         }
     }
 
+    /// The numeric level.
     pub fn level(self) -> i64 {
         match self {
             Self::Disabled => 0,
@@ -30,12 +36,16 @@ impl Severity {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Whether the rule applies.
 pub enum Condition {
+    /// Applies unconditionally.
     Always,
+    /// Applies inverted.
     Never,
 }
 
 impl Condition {
+    /// Parses always/never.
     pub fn parse(when: &str) -> Option<Self> {
         match when {
             "always" => Some(Self::Always),
@@ -55,14 +65,20 @@ impl fmt::Display for Condition {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// A configuration value.
 pub enum Value {
+    /// An integer.
     Int(i64),
+    /// A string.
     Str(String),
+    /// A list.
     List(Vec<Value>),
+    /// An object.
     Object(BTreeMap<String, Value>),
 }
 
 impl Value {
+    /// Builds an object value.
     pub fn object<'a>(entries: impl IntoIterator<Item = (&'a str, Value)>) -> Self {
         Self::Object(
             entries
@@ -72,6 +88,7 @@ impl Value {
         )
     }
 
+    /// The integer view.
     pub fn as_int(&self) -> Option<i64> {
         match self {
             Self::Int(value) => Some(*value),
@@ -79,6 +96,7 @@ impl Value {
         }
     }
 
+    /// The string view.
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Self::Str(value) => Some(value),
@@ -86,6 +104,7 @@ impl Value {
         }
     }
 
+    /// The list view.
     pub fn as_list(&self) -> Option<&[Value]> {
         match self {
             Self::List(values) => Some(values),
@@ -93,6 +112,7 @@ impl Value {
         }
     }
 
+    /// The object view.
     pub fn as_object(&self) -> Option<&BTreeMap<String, Value>> {
         match self {
             Self::Object(map) => Some(map),
@@ -156,13 +176,18 @@ impl From<Vec<Value>> for Value {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// One rule: severity, condition and optional value.
 pub struct RuleConfig {
+    /// The severity level.
     pub severity: Severity,
+    /// Always or never.
     pub condition: Condition,
+    /// The rule parameter.
     pub value: Option<Value>,
 }
 
 impl RuleConfig {
+    /// A disabled rule.
     pub const fn disabled() -> Self {
         Self {
             severity: Severity::Disabled,
@@ -171,6 +196,7 @@ impl RuleConfig {
         }
     }
 
+    /// A rule without a value.
     pub const fn flag(severity: Severity, condition: Condition) -> Self {
         Self {
             severity,
@@ -179,6 +205,7 @@ impl RuleConfig {
         }
     }
 
+    /// A rule with a parameter.
     pub fn with_value(severity: Severity, condition: Condition, value: impl Into<Value>) -> Self {
         Self {
             severity,
@@ -206,20 +233,33 @@ impl From<Severity> for RuleConfig {
     }
 }
 
+/// Why configuration is invalid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ConfigError {
+    /// Rules without implementations.
     UnknownRule {
+        /// The unknown rule names.
         names: Vec<String>,
     },
+    /// An unrecognized target case.
     UnknownCase {
+        /// The rule using the case.
+        /// The rule name.
+        /// The rule name.
         rule: String,
+        /// The case name.
         case: String,
     },
+    /// A rule requires a value.
     MissingValue {
+        /// The rule name.
         rule: String,
     },
+    /// A rule value has the wrong shape.
     InvalidValue {
+        /// The rule name.
         rule: String,
+        /// The expected shape description.
         expected: &'static str,
     },
 }
@@ -248,17 +288,25 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+/// The verdict of one rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
+    /// The rule passed.
     Pass,
+    /// The rule failed with a message.
     Fail(String),
 }
 
+/// The linter configuration.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
+    /// Rules in declaration order.
     pub rules: Vec<(String, RuleConfig)>,
+    /// Parser settings.
     pub parser: ParserOptions,
+    /// Wildcard patterns of ignored messages.
     pub ignores: Vec<String>,
+    /// Whether built-in ignores apply.
     pub default_ignores: bool,
 }
 
@@ -269,6 +317,7 @@ impl Default for Config {
 }
 
 impl Config {
+    /// The full conventional-changelog rule set.
     pub fn conventional() -> Self {
         let rules = [
             (
@@ -342,6 +391,7 @@ impl Config {
         }
     }
 
+    /// No rules at all.
     pub fn empty() -> Self {
         Self {
             rules: Vec::new(),
@@ -351,6 +401,7 @@ impl Config {
         }
     }
 
+    /// Adds or replaces a rule.
     pub fn rule(mut self, name: &str, config: impl Into<RuleConfig>) -> Self {
         let config = config.into();
         match self.rules.iter_mut().find(|(existing, _)| existing == name) {
@@ -360,6 +411,7 @@ impl Config {
         self
     }
 
+    /// Adds several rules at once.
     pub fn rules<'a, C: Into<RuleConfig>>(
         self,
         rules: impl IntoIterator<Item = (&'a str, C)>,
@@ -369,11 +421,13 @@ impl Config {
             .fold(self, |config, (name, rule)| config.rule(name, rule.into()))
     }
 
+    /// Removes a rule.
     pub fn without_rule(mut self, name: &str) -> Self {
         self.rules.retain(|(existing, _)| existing != name);
         self
     }
 
+    /// The rule config by name.
     pub fn get(&self, name: &str) -> Option<&RuleConfig> {
         self.rules
             .iter()
@@ -381,21 +435,25 @@ impl Config {
             .map(|(_, config)| config)
     }
 
+    /// Adds ignore patterns.
     pub fn with_ignores(mut self, patterns: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.ignores.extend(patterns.into_iter().map(Into::into));
         self
     }
 
+    /// Toggles built-in ignores.
     pub fn with_default_ignores(mut self, enabled: bool) -> Self {
         self.default_ignores = enabled;
         self
     }
 
+    /// Sets parser options.
     pub fn with_parser(mut self, parser: ParserOptions) -> Self {
         self.parser = parser;
         self
     }
 
+    /// Sets the comment character.
     pub fn with_comment_char(mut self, comment: char) -> Self {
         self.parser.comment_char = Some(comment);
         self
@@ -404,6 +462,7 @@ impl Config {
 
 #[cfg(feature = "json")]
 impl Config {
+    /// Builds config from commitlint JSON.
     pub fn from_json(json: &str) -> Result<Self, ConfigError> {
         let root: serde_json::Value =
             serde_json::from_str(json).map_err(|_| ConfigError::InvalidValue {

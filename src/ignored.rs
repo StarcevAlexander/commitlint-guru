@@ -1,3 +1,4 @@
+/// Whether the message should skip linting.
 pub fn is_ignored(message: &str, defaults: bool, patterns: &[String]) -> bool {
     if defaults && is_default_ignored(message) {
         return true;
@@ -7,6 +8,7 @@ pub fn is_ignored(message: &str, defaults: bool, patterns: &[String]) -> bool {
         .any(|pattern| wildcard_match(pattern, message))
 }
 
+/// Case-insensitive wildcard match.
 pub fn wildcard_match(pattern: &str, input: &str) -> bool {
     let pattern: Vec<char> = pattern.chars().collect();
     let input: Vec<char> = input.chars().collect();
@@ -36,6 +38,7 @@ pub fn wildcard_match(pattern: &str, input: &str) -> bool {
     p == pattern.len()
 }
 
+/// The built-in ignore list (fixups, merges, releases).
 pub fn is_default_ignored(message: &str) -> bool {
     for line in message.split('\n') {
         let line = line.strip_suffix('\r').unwrap_or(line);
@@ -131,6 +134,7 @@ fn strip_keyword<'a>(input: &'a str, keyword: &str) -> Option<&'a str> {
         .then(|| &input[keyword.len()..])
 }
 
+/// Whether the input is a version tag.
 pub fn is_semver(input: &str) -> bool {
     let input = input.strip_prefix('v').unwrap_or(input);
     let Some((_, after_major)) = take_number(input) else {

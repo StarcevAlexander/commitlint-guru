@@ -2,54 +2,85 @@ use std::collections::BTreeSet;
 
 const SCISSOR: &str = "------------------------ >8 ------------------------";
 
+/// A footer note like BREAKING CHANGE.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
+    /// The note keyword.
     pub title: String,
+    /// The note body.
     pub text: String,
 }
 
+/// An issue reference parsed from the footer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reference {
+    /// The raw reference text.
+    /// The original message.
     pub raw: String,
+    /// The action verb, if present.
     pub action: Option<String>,
+    /// The repository owner.
     pub owner: Option<String>,
+    /// The repository name.
     pub repository: Option<String>,
+    /// The issue prefix.
     pub prefix: String,
+    /// The issue number.
     pub issue: String,
 }
 
+/// Revert information.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Revert {
+    /// The reverted commit header.
     pub header: String,
+    /// The reverted commit hash.
     pub hash: String,
 }
 
+/// The parsed commit message.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Commit {
     pub raw: String,
+    /// The first line.
     pub header: Option<String>,
+    /// The conventional type.
     pub type_: Option<String>,
+    /// The conventional scope.
     pub scope: Option<String>,
+    /// The subject after the colon.
     pub subject: Option<String>,
+    /// The body paragraphs.
     pub body: Option<String>,
+    /// The footer section.
     pub footer: Option<String>,
+    /// The footer notes like BREAKING CHANGE.
     pub notes: Vec<Note>,
+    /// The @mentioned users.
     pub mentions: Vec<String>,
+    /// The parsed issue references.
     pub references: Vec<Reference>,
+    /// Revert information, if the commit reverts another.
     pub revert: Option<Revert>,
 }
 
 impl Commit {
+    /// Whether nothing was parsed.
     pub fn is_empty(&self) -> bool {
         self.header.is_none() && self.body.is_none() && self.footer.is_none()
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// Parser customization.
 pub struct ParserOptions {
+    /// Keywords opening a note.
     pub note_keywords: Vec<String>,
+    /// Prefixes starting an issue reference.
     pub issue_prefixes: Vec<String>,
+    /// Verbs introducing a reference action.
     pub reference_actions: Vec<String>,
+    /// The line comment character.
     pub comment_char: Option<char>,
 }
 
@@ -70,10 +101,12 @@ impl Default for ParserOptions {
     }
 }
 
+/// Parses with default options.
 pub fn parse(message: &str) -> Commit {
     parse_with(message, &ParserOptions::default())
 }
 
+/// Parses with explicit options.
 pub fn parse_with(message: &str, options: &ParserOptions) -> Commit {
     if message.trim().is_empty() {
         return Commit {
@@ -94,6 +127,7 @@ pub fn parse_with(message: &str, options: &ParserOptions) -> Commit {
     .run()
 }
 
+/// Splits the message into non-verbatim lines.
 pub fn to_lines(input: &str) -> impl Iterator<Item = &str> {
     input
         .split('\n')
@@ -356,6 +390,7 @@ fn subject_after(tail: &str, breaking: bool) -> Option<&str> {
     tail.strip_prefix(": ")
 }
 
+/// Whether the header declares a breaking change.
 pub fn is_breaking_header(header: &str) -> bool {
     split_header(header, true).is_some()
 }
