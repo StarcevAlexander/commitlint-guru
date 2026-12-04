@@ -15,7 +15,6 @@ pub struct Note {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reference {
     /// The raw reference text.
-    /// The original message.
     pub raw: String,
     /// The action verb, if present.
     pub action: Option<String>,
